@@ -105,7 +105,12 @@ const UserInfo = () => {
           Access Token
         </Heading>
         <CopyableText text={currentUser?.accessToken || ""} />
-        <Button size="sm" onClick={onRotateAccessToken} isLoading={isRotating}>
+        <Button
+          size="sm"
+          colorScheme="teal"
+          onClick={onRotateAccessToken}
+          isLoading={isRotating}
+        >
           Regenerate Access Token
         </Button>
         <Heading as="h3" fontSize="lg">
