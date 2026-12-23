@@ -4,6 +4,8 @@ import { BlitzApiHandler } from "blitz"
 import db, { BdashQuery } from "db"
 import { z } from "zod"
 import { searchBdashQueries } from "app/core/lib/searchBdashQueries"
+import { verifyOAuthAccessToken } from "app/core/lib/oauth/verifyAccessToken"
+import { bearerChallenge } from "app/core/lib/oauth/resource"
 
 type BdashQueryRow = Pick<
   BdashQuery,
@@ -175,24 +177,23 @@ const validateAccessToken = async (accessToken: string | undefined): Promise<voi
   }
 
   const user = await db.user.findUnique({ where: { accessToken } })
-  if (!user) {
+  if (!user && !(await verifyOAuthAccessToken(accessToken))) {
     throw new Error("Unauthorized")
   }
 }
 
 const handler: BlitzApiHandler = async (req, res) => {
-  if (req.body.method === "tools/call") {
-    const accessToken = req.headers.authorization?.split(" ")[1]
-    try {
-      await validateAccessToken(accessToken)
-    } catch (error) {
-      console.error("Unauthorized MCP request")
-      res.status(401).json({
-        jsonrpc: "2.0",
-        error: { code: -32000, message: "Unauthorized" },
-      })
-      return
-    }
+  const accessToken = req.headers.authorization?.split(" ")[1]
+  try {
+    await validateAccessToken(accessToken)
+  } catch (error) {
+    console.error("Unauthorized MCP request")
+    res.setHeader("WWW-Authenticate", bearerChallenge(accessToken))
+    res.status(401).json({
+      jsonrpc: "2.0",
+      error: { code: -32000, message: "Unauthorized" },
+    })
+    return
   }
 
   try {

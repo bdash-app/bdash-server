@@ -22,7 +22,26 @@ It provides a tool called `search_bdash_queries` that allows keyword searching o
 
 ### Authentication
 
-Set the `Authorization` header with either:
+#### OAuth
+
+The MCP server is an OAuth 2.1 resource server with its own authorization server. Clients identify
+themselves with a [Client ID Metadata Document](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/client-registration#client-id-metadata-documents)
+(CIMD), so no client registration or token is needed. With Claude Code:
+
+```sh
+$ claude mcp add bdash-server https://<your host>/api/mcp -t http
+```
+
+Then run `/mcp` in Claude Code and sign in from your browser. Dynamic Client Registration is not
+supported.
+
+The server has to be served over HTTPS (localhost is fine for development), `WEB_HOST` has to be the
+URL that users reach it at, and it needs outbound HTTPS access to fetch the client metadata documents.
+Run `yarn db:migrate:production` to create the table that stores grants and tokens.
+
+#### Static tokens
+
+For clients without CIMD support, set the `Authorization` header with either:
 - `Bearer <user_access_token>` - User's access token from the web interface
 - `Bearer <service_key>` - Service key created with the batch script
 

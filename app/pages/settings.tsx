@@ -97,7 +97,10 @@ const UserInfo = () => {
             For Cursor:
             <AddToCursor mcpConfig={mcpConfig} />
             For Claude Code:
-            <CopyableText text={`claude mcp add bdash-server https://bdash.ckpd.co/api/mcp -t http -H "Authorization: Bearer ${currentUser?.accessToken}"`} />
+            <CopyableText text={`claude mcp add bdash-server ${baseUrl}api/mcp -t http`} />
+            <Text fontSize="sm">
+              Then run /mcp in Claude Code and sign in to Bdash Server from your browser.
+            </Text>
             <Code>mcp.json</Code>
             <Textarea
               value={JSON.stringify(mcpJson, null, 2)}
