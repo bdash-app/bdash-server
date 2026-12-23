@@ -1,6 +1,6 @@
 import React, { Suspense, useCallback, useState } from "react"
 import { useCurrentUser } from "app/core/hooks/useCurrentUser"
-import { Head, useMutation, Image } from "blitz"
+import { Head, useMutation, Image, invalidateQuery } from "blitz"
 import Layout from "app/core/layouts/Layout"
 import {
   VStack,
@@ -14,8 +14,11 @@ import {
   Input,
   Textarea,
   Code,
+  Button,
 } from "@chakra-ui/react"
 import updateUser from "app/users/mutations/updateUser"
+import rotateAccessToken from "app/users/mutations/rotateAccessToken"
+import getCurrentUser from "app/users/queries/getCurrentUser"
 import { EditableControls } from "app/core/components/EditableControls"
 import { LoadingMain } from "app/core/components/LoadingMain"
 
@@ -42,6 +45,24 @@ const UserInfo = () => {
     },
     [currentUser, updateUserMutation]
   )
+
+  const [rotateAccessTokenMutation, { isLoading: isRotating }] = useMutation(rotateAccessToken)
+
+  const onRotateAccessToken = useCallback(async () => {
+    const confirmed = window.confirm(
+      "Regenerate your access token? The current token stops working immediately, so you need to set the new one in your Bdash client and MCP clients."
+    )
+    if (!confirmed) {
+      return
+    }
+    try {
+      await rotateAccessTokenMutation(null)
+      await invalidateQuery(getCurrentUser)
+    } catch (error) {
+      console.error(error)
+      window.alert("Failed to regenerate access token")
+    }
+  }, [rotateAccessTokenMutation])
 
   const baseUrl = `${window.location.protocol}//${window.location.host}/`
 
@@ -84,6 +105,9 @@ const UserInfo = () => {
           Access Token
         </Heading>
         <CopyableText text={currentUser?.accessToken || ""} />
+        <Button size="sm" onClick={onRotateAccessToken} isLoading={isRotating}>
+          Regenerate Access Token
+        </Button>
         <Heading as="h3" fontSize="lg">
           Bdash Server URL
         </Heading>
