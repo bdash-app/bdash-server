@@ -6,7 +6,7 @@ import { issuer, mcpResource, mcpScope } from "./resource"
 const minutes = 60
 const days = 24 * 60 * minutes
 
-const unusedIdTokenSigningKey = () =>
+const perProcessIdTokenSigningKey = () =>
   (generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey as any).export({ format: "jwk" })
 
 const createProvider = async () => {
@@ -25,7 +25,7 @@ const createProvider = async () => {
 
   const provider = new Provider(issuer(), {
     adapter: PrismaAdapter,
-    jwks: { keys: [unusedIdTokenSigningKey()] },
+    jwks: { keys: [perProcessIdTokenSigningKey()] },
     cookies: { keys: [process.env.SESSION_SECRET_KEY] },
     routes: {
       authorization: "/api/oauth/auth",

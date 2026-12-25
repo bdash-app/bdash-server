@@ -76,8 +76,11 @@ const handler: BlitzApiHandler = async (req, res) => {
   const accountId = String(userId)
   const grant = new provider.Grant({ accountId, clientId: interaction.params.client_id as string })
   grant.addResourceScope(mcpResource(), mcpScope)
-  if (String(interaction.params.scope).split(" ").includes("offline_access")) {
-    grant.addOIDCScope("offline_access")
+  const requestedOidcScopes = String(interaction.params.scope)
+    .split(" ")
+    .filter((scope) => scope === "openid" || scope === "offline_access")
+  if (requestedOidcScopes.length > 0) {
+    grant.addOIDCScope(requestedOidcScopes.join(" "))
   }
   await provider.interactionFinished(req, res, {
     login: { accountId, remember: false },

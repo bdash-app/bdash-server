@@ -1,0 +1,30 @@
+/**
+ * @jest-environment node
+ */
+import db from "db"
+import { PrismaAdapter } from "./prismaAdapter"
+
+jest.mock("db", () => ({ oAuthRecord: { updateMany: jest.fn() } }))
+jest.mock("oidc-provider", () => ({ errors: { InvalidGrant: class InvalidGrant extends Error {} } }))
+
+const updateMany = db.oAuthRecord.updateMany as jest.Mock
+
+test("consumes a record only while it is still unconsumed", async () => {
+  updateMany.mockResolvedValue({ count: 1 })
+
+  await new PrismaAdapter("RefreshToken").consume("token")
+
+  expect(updateMany.mock.calls[0][0].where).toEqual({
+    model: "RefreshToken",
+    id: "token",
+    consumedAt: null,
+  })
+})
+
+test("rejects the exchange that loses the race to consume a record", async () => {
+  updateMany.mockResolvedValue({ count: 0 })
+
+  await expect(new PrismaAdapter("RefreshToken").consume("token")).rejects.toThrow(
+    "RefreshToken already consumed"
+  )
+})

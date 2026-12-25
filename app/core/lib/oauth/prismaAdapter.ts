@@ -44,10 +44,14 @@ export class PrismaAdapter {
   }
 
   async consume(id: string) {
-    await db.oAuthRecord.update({
-      where: { model_id: { model: this.model, id } },
+    const { count } = await db.oAuthRecord.updateMany({
+      where: { model: this.model, id, consumedAt: null },
       data: { consumedAt: new Date() },
     })
+    if (count === 0) {
+      const { errors } = await import("oidc-provider")
+      throw new errors.InvalidGrant(`${this.model} already consumed`)
+    }
   }
 
   async destroy(id: string) {
