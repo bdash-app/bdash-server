@@ -59,18 +59,11 @@ const UserInfo = () => {
     setIsReplacingAccessToken(true)
     try {
       await rotateAccessTokenMutation(null)
-    } catch (error) {
-      console.error(error)
-      window.alert("Failed to regenerate access token")
-      setIsReplacingAccessToken(false)
-      return
-    }
-    try {
-      await refetchCurrentUser({ throwOnError: true })
+      await refetchCurrentUser({ throwOnError: true, cancelRefetch: true })
       setIsReplacingAccessToken(false)
     } catch (error) {
       console.error(error)
-      window.alert("Your access token was regenerated. Reload the page to see the new one.")
+      window.alert("Couldn't confirm your new access token. Reload the page to check the current one.")
     }
   }, [rotateAccessTokenMutation, refetchCurrentUser])
 
