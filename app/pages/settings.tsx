@@ -46,8 +46,9 @@ const UserInfo = () => {
   )
 
   const [rotateAccessTokenMutation] = useMutation(rotateAccessToken)
-  const [isReplacingAccessToken, setIsReplacingAccessToken] = useState(false)
-  const accessToken = isReplacingAccessToken ? undefined : currentUser?.accessToken
+  const [isRegenerating, setIsRegenerating] = useState(false)
+  const [isAccessTokenUnconfirmed, setIsAccessTokenUnconfirmed] = useState(false)
+  const accessToken = isAccessTokenUnconfirmed ? undefined : currentUser?.accessToken
 
   const onRotateAccessToken = useCallback(async () => {
     const confirmed = window.confirm(
@@ -56,14 +57,17 @@ const UserInfo = () => {
     if (!confirmed) {
       return
     }
-    setIsReplacingAccessToken(true)
+    setIsRegenerating(true)
+    setIsAccessTokenUnconfirmed(true)
     try {
       await rotateAccessTokenMutation(null)
       await refetchCurrentUser({ throwOnError: true, cancelRefetch: true })
-      setIsReplacingAccessToken(false)
+      setIsAccessTokenUnconfirmed(false)
     } catch (error) {
       console.error(error)
       window.alert("Couldn't confirm your new access token. Reload the page to check the current one.")
+    } finally {
+      setIsRegenerating(false)
     }
   }, [rotateAccessTokenMutation, refetchCurrentUser])
 
@@ -112,7 +116,7 @@ const UserInfo = () => {
           size="sm"
           colorScheme="teal"
           onClick={onRotateAccessToken}
-          isLoading={isReplacingAccessToken}
+          isLoading={isRegenerating}
         >
           Regenerate Access Token
         </Button>
