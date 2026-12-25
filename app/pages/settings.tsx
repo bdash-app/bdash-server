@@ -1,6 +1,5 @@
 import React, { Suspense, useCallback, useState } from "react"
-import { useCurrentUser } from "app/core/hooks/useCurrentUser"
-import { Head, useMutation, Image, invalidateQuery } from "blitz"
+import { Head, useMutation, useQuery, Image } from "blitz"
 import Layout from "app/core/layouts/Layout"
 import {
   VStack,
@@ -23,7 +22,7 @@ import { EditableControls } from "app/core/components/EditableControls"
 import { LoadingMain } from "app/core/components/LoadingMain"
 
 const UserInfo = () => {
-  const currentUser = useCurrentUser()
+  const [currentUser, { refetch: refetchCurrentUser }] = useQuery(getCurrentUser, null)
   const [updateUserMutation] = useMutation(updateUser)
   const [editingName, setEditingName] = useState(currentUser?.name || "Guest")
 
@@ -46,7 +45,9 @@ const UserInfo = () => {
     [currentUser, updateUserMutation]
   )
 
-  const [rotateAccessTokenMutation, { isLoading: isRotating }] = useMutation(rotateAccessToken)
+  const [rotateAccessTokenMutation] = useMutation(rotateAccessToken)
+  const [isReplacingAccessToken, setIsReplacingAccessToken] = useState(false)
+  const accessToken = isReplacingAccessToken ? undefined : currentUser?.accessToken
 
   const onRotateAccessToken = useCallback(async () => {
     const confirmed = window.confirm(
@@ -55,21 +56,30 @@ const UserInfo = () => {
     if (!confirmed) {
       return
     }
+    setIsReplacingAccessToken(true)
     try {
       await rotateAccessTokenMutation(null)
-      await invalidateQuery(getCurrentUser)
     } catch (error) {
       console.error(error)
       window.alert("Failed to regenerate access token")
+      setIsReplacingAccessToken(false)
+      return
     }
-  }, [rotateAccessTokenMutation])
+    try {
+      await refetchCurrentUser({ throwOnError: true })
+      setIsReplacingAccessToken(false)
+    } catch (error) {
+      console.error(error)
+      window.alert("Your access token was regenerated. Reload the page to see the new one.")
+    }
+  }, [rotateAccessTokenMutation, refetchCurrentUser])
 
   const baseUrl = `${window.location.protocol}//${window.location.host}/`
 
   const mcpConfig = {
     url: `${baseUrl}api/mcp`,
     headers: {
-      Authorization: `Bearer ${currentUser?.accessToken}`,
+      Authorization: `Bearer ${accessToken}`,
     },
   }
 
@@ -104,12 +114,12 @@ const UserInfo = () => {
         <Heading as="h3" fontSize="lg">
           Access Token
         </Heading>
-        <CopyableText text={currentUser?.accessToken || ""} />
+        <CopyableText text={accessToken || ""} />
         <Button
           size="sm"
           colorScheme="teal"
           onClick={onRotateAccessToken}
-          isLoading={isRotating}
+          isLoading={isReplacingAccessToken}
         >
           Regenerate Access Token
         </Button>
@@ -117,7 +127,7 @@ const UserInfo = () => {
           Bdash Server URL
         </Heading>
         <CopyableText text={baseUrl} />
-        {currentUser?.accessToken && (
+        {accessToken && (
           <>
             <Heading as="h2" fontSize="2xl" marginTop={8}>
               MCP Server
@@ -126,7 +136,7 @@ const UserInfo = () => {
             For Cursor:
             <AddToCursor mcpConfig={mcpConfig} />
             For Claude Code:
-            <CopyableText text={`claude mcp add bdash-server https://bdash.ckpd.co/api/mcp -t http -H "Authorization: Bearer ${currentUser?.accessToken}"`} />
+            <CopyableText text={`claude mcp add bdash-server https://bdash.ckpd.co/api/mcp -t http -H "Authorization: Bearer ${accessToken}"`} />
             <Code>mcp.json</Code>
             <Textarea
               value={JSON.stringify(mcpJson, null, 2)}
