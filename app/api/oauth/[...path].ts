@@ -9,7 +9,7 @@ const handler: BlitzApiHandler = async (req, res) => {
   const { host, protocol } = new URL(issuer())
   req.headers["x-forwarded-host"] = host
   req.headers["x-forwarded-proto"] = protocol.replace(":", "")
-  if (req.url?.includes(metadataPath)) {
+  if (new URL(req.url as string, issuer()).pathname.endsWith(metadataPath)) {
     req.url = metadataPath
   }
   await provider.callback()(req, res)
