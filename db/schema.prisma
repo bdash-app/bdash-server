@@ -118,4 +118,5 @@ model OAuthRecord {
   @@id([model, id])
   @@index([grantId])
   @@index([uid])
+  @@index([expiresAt])
 }

@@ -12,10 +12,16 @@ const toPayload = (record: OAuthRecord | null): Payload | undefined => {
   }
 }
 
+const deleteExpiredRecords = () =>
+  db.$executeRaw`DELETE FROM OAuthRecord WHERE expiresAt < ${new Date()} LIMIT 1000`
+
 export class PrismaAdapter {
   constructor(private model: string) {}
 
   async upsert(id: string, payload: Payload, expiresIn?: number) {
+    if (this.model === "Interaction") {
+      await deleteExpiredRecords()
+    }
     const data = {
       payload: JSON.stringify(payload),
       grantId: payload.grantId ?? null,

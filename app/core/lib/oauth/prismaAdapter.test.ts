@@ -4,7 +4,10 @@
 import db from "db"
 import { PrismaAdapter } from "./prismaAdapter"
 
-jest.mock("db", () => ({ oAuthRecord: { updateMany: jest.fn() } }))
+jest.mock("db", () => ({
+  $executeRaw: jest.fn(),
+  oAuthRecord: { updateMany: jest.fn(), upsert: jest.fn() },
+}))
 jest.mock("oidc-provider", () => ({ errors: { InvalidGrant: class InvalidGrant extends Error {} } }))
 
 const updateMany = db.oAuthRecord.updateMany as jest.Mock
@@ -27,4 +30,22 @@ test("rejects the exchange that loses the race to consume a record", async () =>
   await expect(new PrismaAdapter("RefreshToken").consume("token")).rejects.toThrow(
     "RefreshToken already consumed"
   )
+})
+
+const executeRaw = db.$executeRaw as jest.Mock
+
+test("deletes expired records when a sign-in starts", async () => {
+  executeRaw.mockClear()
+
+  await new PrismaAdapter("Interaction").upsert("uid", {}, 600)
+
+  expect(executeRaw).toHaveBeenCalledTimes(1)
+})
+
+test("leaves expired records alone when other records are saved", async () => {
+  executeRaw.mockClear()
+
+  await new PrismaAdapter("AccessToken").upsert("token", {}, 3600)
+
+  expect(executeRaw).not.toHaveBeenCalled()
 })

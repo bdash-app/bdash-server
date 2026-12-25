@@ -10,5 +10,6 @@ CREATE TABLE `OAuthRecord` (
 
     INDEX `OAuthRecord_grantId_idx`(`grantId`),
     INDEX `OAuthRecord_uid_idx`(`uid`),
+    INDEX `OAuthRecord_expiresAt_idx`(`expiresAt`),
     PRIMARY KEY (`model`, `id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;
