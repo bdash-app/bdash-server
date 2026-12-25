@@ -101,7 +101,7 @@ DATABASE_URL=mysql://... npm run task task/delete_service_key.ts -- --name "my-a
 
 ### Authentication Flow
 - **Web UI**: Google OAuth (via Passport.js)
-- **MCP API**: Bearer token (User access token or Service key)
+- **MCP API**: OAuth 2.1 with Client ID Metadata Documents (`app/api/oauth/`), or a static Bearer token (User access token or Service key)
 
 ## Environment Variables
 

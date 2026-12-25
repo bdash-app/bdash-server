@@ -105,3 +105,18 @@ model ServiceKey {
   name      String    @unique
   expiresAt DateTime?
 }
+
+model OAuthRecord {
+  model      String
+  id         String
+  payload    String    @db.Text
+  grantId    String?
+  uid        String?
+  expiresAt  DateTime?
+  consumedAt DateTime?
+
+  @@id([model, id])
+  @@index([grantId])
+  @@index([uid])
+  @@index([expiresAt])
+}
