@@ -1,7 +1,7 @@
 import { passportAuth } from "blitz"
 import db from "db"
 import { Strategy as GoogleStrategy } from "passport-google-oauth20"
-import { randomBytes } from "crypto"
+import { generateAccessToken } from "app/core/lib/generateAccessToken"
 
 export default passportAuth({
   strategies: [
@@ -15,7 +15,7 @@ export default passportAuth({
         },
         async function (_token, _tokenSecret, profile, done) {
           const email = profile.emails && profile.emails[0]?.value
-          const accessToken = randomBytes(20).toString("hex")
+          const accessToken = generateAccessToken()
           const user = await db.user.upsert({
             where: { email },
             create: {

@@ -1,6 +1,5 @@
 import React, { Suspense, useCallback, useState } from "react"
-import { useCurrentUser } from "app/core/hooks/useCurrentUser"
-import { Head, useMutation, Image } from "blitz"
+import { Head, useMutation, useQuery, Image } from "blitz"
 import Layout from "app/core/layouts/Layout"
 import {
   VStack,
@@ -14,13 +13,16 @@ import {
   Input,
   Textarea,
   Code,
+  Button,
 } from "@chakra-ui/react"
 import updateUser from "app/users/mutations/updateUser"
+import rotateAccessToken from "app/users/mutations/rotateAccessToken"
+import getCurrentUser from "app/users/queries/getCurrentUser"
 import { EditableControls } from "app/core/components/EditableControls"
 import { LoadingMain } from "app/core/components/LoadingMain"
 
 const UserInfo = () => {
-  const currentUser = useCurrentUser()
+  const [currentUser, { refetch: refetchCurrentUser }] = useQuery(getCurrentUser, null)
   const [updateUserMutation] = useMutation(updateUser)
   const [editingName, setEditingName] = useState(currentUser?.name || "Guest")
 
@@ -43,12 +45,38 @@ const UserInfo = () => {
     [currentUser, updateUserMutation]
   )
 
+  const [rotateAccessTokenMutation] = useMutation(rotateAccessToken)
+  const [isRegenerating, setIsRegenerating] = useState(false)
+  const [isAccessTokenUnconfirmed, setIsAccessTokenUnconfirmed] = useState(false)
+  const accessToken = isAccessTokenUnconfirmed ? undefined : currentUser?.accessToken
+
+  const onRotateAccessToken = useCallback(async () => {
+    const confirmed = window.confirm(
+      "Regenerate your access token? The current token stops working immediately, so you need to set the new one in your Bdash client and MCP clients."
+    )
+    if (!confirmed) {
+      return
+    }
+    setIsRegenerating(true)
+    setIsAccessTokenUnconfirmed(true)
+    try {
+      await rotateAccessTokenMutation(null)
+      await refetchCurrentUser({ throwOnError: true, cancelRefetch: true })
+      setIsAccessTokenUnconfirmed(false)
+    } catch (error) {
+      console.error(error)
+      window.alert("Couldn't confirm your new access token. Reload the page to check the current one.")
+    } finally {
+      setIsRegenerating(false)
+    }
+  }, [rotateAccessTokenMutation, refetchCurrentUser])
+
   const baseUrl = `${window.location.protocol}//${window.location.host}/`
 
   const mcpConfig = {
     url: `${baseUrl}api/mcp`,
     headers: {
-      Authorization: `Bearer ${currentUser?.accessToken}`,
+      Authorization: `Bearer ${accessToken}`,
     },
   }
 
@@ -83,12 +111,20 @@ const UserInfo = () => {
         <Heading as="h3" fontSize="lg">
           Access Token
         </Heading>
-        <CopyableText text={currentUser?.accessToken || ""} />
+        <CopyableText text={accessToken || ""} />
+        <Button
+          size="sm"
+          colorScheme="teal"
+          onClick={onRotateAccessToken}
+          isLoading={isRegenerating}
+        >
+          Regenerate Access Token
+        </Button>
         <Heading as="h3" fontSize="lg">
           Bdash Server URL
         </Heading>
         <CopyableText text={baseUrl} />
-        {currentUser?.accessToken && (
+        {accessToken && (
           <>
             <Heading as="h2" fontSize="2xl" marginTop={8}>
               MCP Server
@@ -97,7 +133,7 @@ const UserInfo = () => {
             For Cursor:
             <AddToCursor mcpConfig={mcpConfig} />
             For Claude Code:
-            <CopyableText text={`claude mcp add bdash-server https://bdash.ckpd.co/api/mcp -t http -H "Authorization: Bearer ${currentUser?.accessToken}"`} />
+            <CopyableText text={`claude mcp add bdash-server https://bdash.ckpd.co/api/mcp -t http -H "Authorization: Bearer ${accessToken}"`} />
             <Code>mcp.json</Code>
             <Textarea
               value={JSON.stringify(mcpJson, null, 2)}
